@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teachable Machine Đơn Giản</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        #webcam-container { margin: 15px 0; }
+        #result { font-size: 24px; font-weight: bold; color: #2c3e50; }
+    </style>
+</head>
+<body>
+    <h2>Dự đoán Model của tui</h2>
+    <button type="button" onclick="init()">Bắt đầu bật Camera</button>
+    
+    <div id="webcam-container"></div>
+    <div id="result">Đang chờ bà bấm nút...</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <script type="text/javascript">
+        // 1. DÁN LINK MODEL CỦA BÀ VÀO ĐÂY
+        const URL = "https://teachablemachine.withgoogle.com/models/DDSVpYbTr/";
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Thiết lập webcam
+            const flip = true; 
+            webcam = new tmImage.Webcam(400, 400, flip); 
+            await webcam.setup(); 
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+        }
+
+        async function loop() {
+            webcam.update(); 
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            // Tìm cái nào có độ chính xác cao nhất
+            let bestClass = "";
+            let highestProb = 0;
+
+            for (let i = 0; i < maxPredictions; i++) {
+                if (prediction[i].probability > highestProb) {
+                    highestProb = prediction[i].probability;
+                    bestClass = prediction[i].className;
+                }
+            }
+
+            // XUẤT KẾT QUẢ RA MÀN HÌNH
+            const resultDiv = document.getElementById("result");
+            resultDiv.innerHTML = "Kết quả: " + bestClass + " (" + (highestProb * 100).toFixed(0) + "%)";
+        }
+    </script>
+</body>
+</html>
